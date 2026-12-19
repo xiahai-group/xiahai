@@ -61,7 +61,7 @@ $Services = @(
       cargo build
       if ($LASTEXITCODE -ne 0) { exit 1 }
       $env:XIAHAI_CONSOLE_ORIGINS = 'http://127.0.0.1:10090,http://localhost:10090,http://ops.xiahai.work,http://admin.xiahai.work'
-      & .\target\debug\offline-signer.exe console --keystore xiahai.keystore.json --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090
+      & .\target\debug\offline-signer.exe console --keystore "$env:USERPROFILE\.xiahai\keys\xiahai.keystore.json" --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090
     }
   },
   @{

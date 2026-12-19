@@ -47,22 +47,29 @@ if [ ! -x "${ROOT}/xiahai-offline-signer/target/debug/offline-signer" ]; then
   (cd "${ROOT}/xiahai-offline-signer" && cargo build) || { echo "[tab-env] offline-signer 构建失败" >&2; return 1; }
 fi
 export XIAHAI_KEYSTORE_PASSPHRASE
-_tab_env_inject="$("${ROOT}/xiahai-offline-signer/target/debug/offline-signer" inject-env --keystore "${ROOT}/${KEYSTORE_PATH}")" \
+# 密钥库缺省在用户主目录隐藏目录（密钥材料不入代码工作区）；KEYSTORE_PATH 可填绝对路径（生产仪式库）或仓内相对路径（旧布局兼容）
+case "${KEYSTORE_PATH:-}" in
+  "") _tab_env_keystore="${HOME}/.xiahai/keys/xiahai.keystore.json" ;;
+  /*) _tab_env_keystore="${KEYSTORE_PATH}" ;;
+  *) _tab_env_keystore="${ROOT}/${KEYSTORE_PATH}" ;;
+esac
+_tab_env_inject="$("${ROOT}/xiahai-offline-signer/target/debug/offline-signer" inject-env --keystore "${_tab_env_keystore}")" \
   || { echo "[tab-env] 密钥注入失败（检查 KEYSTORE_PATH / XIAHAI_KEYSTORE_PASSPHRASE）" >&2; return 1; }
 eval "${_tab_env_inject}"
 unset _tab_env_inject
-XIAHAI_CONTENT_PUBKEY="$("${ROOT}/xiahai-offline-signer/target/debug/offline-signer" pubkeys --keystore "${ROOT}/${KEYSTORE_PATH}" | sed -n 's/^content_pub=//p')"
-XIAHAI_ROOT_PUBKEY="$("${ROOT}/xiahai-offline-signer/target/debug/offline-signer" pubkeys --keystore "${ROOT}/${KEYSTORE_PATH}" | sed -n 's/^root_pub=//p')"
+XIAHAI_CONTENT_PUBKEY="$("${ROOT}/xiahai-offline-signer/target/debug/offline-signer" pubkeys --keystore "${_tab_env_keystore}" | sed -n 's/^content_pub=//p')"
+XIAHAI_ROOT_PUBKEY="$("${ROOT}/xiahai-offline-signer/target/debug/offline-signer" pubkeys --keystore "${_tab_env_keystore}" | sed -n 's/^root_pub=//p')"
 export XIAHAI_CONTENT_PUBKEY XIAHAI_ROOT_PUBKEY
+unset _tab_env_keystore
 
-# 静态加密密钥：留空则生成并持久化复用
+# 静态加密密钥：留空则生成并持久化复用（~/.xiahai/keys/，不入代码工作区）
 if [ -z "${XIAHAI_OPS_STORAGE_KEY:-}" ]; then
-  [ -f "${ROOT}/xiahai-vendor-ops/.dev-storage-key" ] || node "${ROOT}/xiahai-vendor-ops/scripts/gen-dev-storage-key.mjs" || { echo "[tab-env] ops 存储密钥生成失败" >&2; return 1; }
-  XIAHAI_OPS_STORAGE_KEY="$(cat "${ROOT}/xiahai-vendor-ops/.dev-storage-key")"
+  [ -f "${HOME}/.xiahai/keys/vendor-ops.dev-storage-key" ] || node "${ROOT}/xiahai-vendor-ops/scripts/gen-dev-storage-key.mjs" || { echo "[tab-env] ops 存储密钥生成失败" >&2; return 1; }
+  XIAHAI_OPS_STORAGE_KEY="$(cat "${HOME}/.xiahai/keys/vendor-ops.dev-storage-key")"
 fi
 if [ -z "${XIAHAI_PORTAL_STORAGE_KEY:-}" ]; then
-  [ -f "${ROOT}/xiahai-vendor-portal/.dev-storage-key" ] || node "${ROOT}/xiahai-vendor-portal/scripts/gen-dev-key.mjs" || { echo "[tab-env] portal 存储密钥生成失败" >&2; return 1; }
-  XIAHAI_PORTAL_STORAGE_KEY="$(cat "${ROOT}/xiahai-vendor-portal/.dev-storage-key")"
+  [ -f "${HOME}/.xiahai/keys/vendor-portal.dev-storage-key" ] || node "${ROOT}/xiahai-vendor-portal/scripts/gen-dev-key.mjs" || { echo "[tab-env] portal 存储密钥生成失败" >&2; return 1; }
+  XIAHAI_PORTAL_STORAGE_KEY="$(cat "${HOME}/.xiahai/keys/vendor-portal.dev-storage-key")"
 fi
 export XIAHAI_OPS_STORAGE_KEY XIAHAI_PORTAL_STORAGE_KEY XIAHAI_SYNC_TOKEN XIAHAI_PORTAL_URL
 

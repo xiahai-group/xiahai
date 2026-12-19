@@ -80,6 +80,7 @@ Linux 用 `deploy/start-all.sh`（tmux > gnome-terminal > 前台并行），Wind
 - **Rust**：共享 crate 走 Cargo path 依赖（`../xiahai-agent-core`、`../xiahai-admin-kit`、`../xiahai-api-envelope`），需同级 checkout；`clone --recursive` 即满足。
 - **协议 P4**：`@xiahai/protocol` 由 agent-core codegen 单目标生成到组件仓 `packages/protocol`，禁止手抄；前端构建前置 `build:protocol` 刷新。
 - **托管**：三个网页端 dist 均由对应 Rust 单二进制 ServeDir 托管（相对 base `./`），无独立前端服务器。
+- **密钥材料**：dev 密钥库 / dev 三件套 / vendor 静态加密密钥统一存 `~/.xiahai/keys/`（目录 700、文件 600），不入代码工作区、不入 Git；生产真实密钥离线仪式生成、U 盘离线保管，release 经 CI 编译期注入。
 
 ## 端口与域名
 

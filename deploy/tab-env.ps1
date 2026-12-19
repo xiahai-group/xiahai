@@ -43,7 +43,10 @@ if (-not (Test-Path $Signer)) {
   Push-Location (Join-Path $Root 'xiahai-offline-signer')
   try { cargo build; Assert-LastExit 'offline-signer 构建' } finally { Pop-Location }
 }
-$Keystore = Join-Path $Root $env:KEYSTORE_PATH
+# 密钥库缺省在用户主目录隐藏目录（密钥材料不入代码工作区）；KEYSTORE_PATH 可填绝对路径或仓内相对路径（旧布局兼容）
+$Keystore = if ([string]::IsNullOrEmpty($env:KEYSTORE_PATH)) { Join-Path $env:USERPROFILE '.xiahai\keys\xiahai.keystore.json' }
+  elseif ([System.IO.Path]::IsPathRooted($env:KEYSTORE_PATH)) { $env:KEYSTORE_PATH }
+  else { Join-Path $Root $env:KEYSTORE_PATH }
 $injectLines = & $Signer inject-env --keystore $Keystore
 Assert-LastExit '密钥注入（检查 KEYSTORE_PATH / XIAHAI_KEYSTORE_PASSPHRASE）'
 foreach ($line in $injectLines) {
@@ -58,7 +61,7 @@ foreach ($line in $pubLines) {
 
 # 静态加密密钥：留空则生成并持久化复用
 if ([string]::IsNullOrEmpty($env:XIAHAI_OPS_STORAGE_KEY)) {
-  $keyFile = Join-Path $Root 'xiahai-vendor-ops\.dev-storage-key'
+  $keyFile = Join-Path $env:USERPROFILE '.xiahai\keys\vendor-ops.dev-storage-key'
   if (-not (Test-Path $keyFile)) {
     node (Join-Path $Root 'xiahai-vendor-ops\scripts\gen-dev-storage-key.mjs')
     Assert-LastExit 'ops 存储密钥生成'
@@ -66,7 +69,7 @@ if ([string]::IsNullOrEmpty($env:XIAHAI_OPS_STORAGE_KEY)) {
   $env:XIAHAI_OPS_STORAGE_KEY = (Get-Content $keyFile -Raw).Trim()
 }
 if ([string]::IsNullOrEmpty($env:XIAHAI_PORTAL_STORAGE_KEY)) {
-  $keyFile = Join-Path $Root 'xiahai-vendor-portal\.dev-storage-key'
+  $keyFile = Join-Path $env:USERPROFILE '.xiahai\keys\vendor-portal.dev-storage-key'
   if (-not (Test-Path $keyFile)) {
     node (Join-Path $Root 'xiahai-vendor-portal\scripts\gen-dev-key.mjs')
     Assert-LastExit 'portal 存储密钥生成'
