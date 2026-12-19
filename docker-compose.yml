@@ -1,0 +1,32 @@
+# 匣海共享开发中间件（workspace 根目录，纯本地开发基础设施，不进任何代码仓）。
+# PostgreSQL 16 + pgvector（ADR-05；向量检索就绪）。Docker 统一管理，禁止宿主机直装二进制服务。
+# 本文件只负责"起一个 PG"；业务库初始化跟项目走：
+#   xiahai_dev           由下方 POSTGRES_DB 首启自动建（agent-server 开发库）
+#   xiahai_test_*        agent-server 测试框架按需自动建（tests/common/mod.rs）
+#   xiahai_vendor_ops    xiahai-vendor-ops/scripts/ensure-db.mjs（幂等）
+#   xiahai_vendor_portal xiahai-vendor-portal/scripts/ensure-db.mjs（幂等）
+# 固定项目名与物理卷名：从任意目录/checkout 启动都复用同一容器与数据卷。
+# 口令仅限本地开发；生产部署（厂商侧/客户侧物理隔离）由交付编排另行注入。
+name: xiahai
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: xiahai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: xiahai
+      POSTGRES_PASSWORD: xiahai_dev_pw
+      POSTGRES_DB: xiahai_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - xiahai_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xiahai -d xiahai_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  xiahai_pgdata:
+    name: xiahai_pgdata

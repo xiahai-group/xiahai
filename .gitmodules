@@ -1,0 +1,42 @@
+[submodule "xiahai-admin-kit"]
+	path = xiahai-admin-kit
+	url = git@github.com:xiahai-group/xiahai-admin-kit.git
+[submodule "xiahai-admin-ui"]
+	path = xiahai-admin-ui
+	url = git@github.com:xiahai-group/xiahai-admin-ui.git
+[submodule "xiahai-admin-web"]
+	path = xiahai-admin-web
+	url = git@github.com:xiahai-group/xiahai-admin-web.git
+[submodule "xiahai-agent-core"]
+	path = xiahai-agent-core
+	url = git@github.com:xiahai-group/xiahai-agent-core.git
+[submodule "xiahai-agent-server"]
+	path = xiahai-agent-server
+	url = git@github.com:xiahai-group/xiahai-agent-server.git
+[submodule "xiahai-api-envelope"]
+	path = xiahai-api-envelope
+	url = git@github.com:xiahai-group/xiahai-api-envelope.git
+[submodule "xiahai-content-repo"]
+	path = xiahai-content-repo
+	url = git@github.com:xiahai-group/xiahai-content-repo.git
+[submodule "xiahai-deploy"]
+	path = xiahai-deploy
+	url = git@github.com:xiahai-group/xiahai-deploy.git
+[submodule "xiahai-desktop-app"]
+	path = xiahai-desktop-app
+	url = git@github.com:xiahai-group/xiahai-desktop-app.git
+[submodule "xiahai-docs-design"]
+	path = xiahai-docs-design
+	url = git@github.com:xiahai-group/xiahai-docs-design.git
+[submodule "xiahai-offline-signer"]
+	path = xiahai-offline-signer
+	url = git@github.com:xiahai-group/xiahai-offline-signer.git
+[submodule "xiahai-scripts"]
+	path = xiahai-scripts
+	url = git@github.com:xiahai-group/xiahai-scripts.git
+[submodule "xiahai-vendor-ops"]
+	path = xiahai-vendor-ops
+	url = git@github.com:xiahai-group/xiahai-vendor-ops.git
+[submodule "xiahai-vendor-portal"]
+	path = xiahai-vendor-portal
+	url = git@github.com:xiahai-group/xiahai-vendor-portal.git
