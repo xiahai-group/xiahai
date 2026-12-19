@@ -6,22 +6,22 @@
 #   ./start-all.sh --foreground # 强制前台并行模式（无图形界面/服务器场景；Ctrl+C 停止全部）
 #   ./start-all.sh --check      # 环境自检（不启动服务）
 # 说明：项目根目录按本脚本所在位置动态推导，整仓可移动到任意路径/机器。
-#       各服务 source xiahai-deploy/tab-env.sh 注入环境（PG/建库/密钥/前端产物），配置见 xiahai-deploy/.env。
+#       各服务 source deploy/tab-env.sh 注入环境（PG/建库/密钥/前端产物），配置见 deploy/.env。
 #       macOS 用 start-all.command，Windows 用 start-all.bat（内部调 start-all.ps1）。
 # ==============================================================================
 
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
-ROOT="$(dirname "${SCRIPT_PATH}")"
+ROOT="$(cd "$(dirname "${SCRIPT_PATH}")/.." && pwd)"
 TMUX_SESSION="xiahai"
 
 # 格式："窗口标题|工作目录|启动命令|监听端口(可选，留空跳过端口占用检查)"
 # 注意：启动命令中不可出现 "|"（与字段分隔符冲突，会被截断）。
-# 绑定：除 signer-console 仅回环外，其余服务监听 0.0.0.0 供内网 IP 反代（nginx 见 xiahai-deploy/nginx/xiahai.conf）。
+# 绑定：除 signer-console 仅回环外，其余服务监听 0.0.0.0 供内网 IP 反代（nginx 见 deploy/nginx/xiahai.conf）。
 SERVICES=(
-  "agent-server :10080|${ROOT}/xiahai-agent-server|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_AGENT} XIAHAI_LISTEN=0.0.0.0:10080 ./target/debug/agent-server serve|10080"
-  "vendor-ops :10090|${ROOT}/xiahai-vendor-ops|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_OPS} PORT=10090 XIAHAI_LISTEN=0.0.0.0:10090 XIAHAI_WEB_DIST=web/dist ./target/debug/vendor-ops serve|10090"
-  "vendor-portal :10091|${ROOT}/xiahai-vendor-portal|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_PORTAL} PORT=10091 XIAHAI_LISTEN=0.0.0.0:10091 XIAHAI_PORTAL_DIST=web/dist ./target/debug/vendor-portal serve|10091"
-  "signer-console :10092|${ROOT}/xiahai-offline-signer|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && XIAHAI_CONSOLE_ORIGINS=http://127.0.0.1:10090,http://localhost:10090,http://ops.xiahai.work,http://admin.xiahai.work ./target/debug/offline-signer console --keystore xiahai.keystore.json --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090|10092"
+  "agent-server :10080|${ROOT}/xiahai-agent-server|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_AGENT} XIAHAI_LISTEN=0.0.0.0:10080 ./target/debug/agent-server serve|10080"
+  "vendor-ops :10090|${ROOT}/xiahai-vendor-ops|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_OPS} PORT=10090 XIAHAI_LISTEN=0.0.0.0:10090 XIAHAI_WEB_DIST=web/dist ./target/debug/vendor-ops serve|10090"
+  "vendor-portal :10091|${ROOT}/xiahai-vendor-portal|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_PORTAL} PORT=10091 XIAHAI_LISTEN=0.0.0.0:10091 XIAHAI_PORTAL_DIST=web/dist ./target/debug/vendor-portal serve|10091"
+  "signer-console :10092|${ROOT}/xiahai-offline-signer|source ${ROOT}/deploy/tab-env.sh && cargo build && XIAHAI_CONSOLE_ORIGINS=http://127.0.0.1:10090,http://localhost:10090,http://ops.xiahai.work,http://admin.xiahai.work ./target/debug/offline-signer console --keystore xiahai.keystore.json --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090|10092"
   "desktop-app|${ROOT}/xiahai-desktop-app|npm run build && XIAHAI_SERVER_URL=http://127.0.0.1:10080 npm start|"
 )
 
@@ -61,13 +61,13 @@ split_entry() {
 
 # 预热共享环境：串行一次，避免多窗口并发补建前端 dist / 密钥文件产生竞态
 prewarm_env() {
-  if [ ! -f "${ROOT}/xiahai-deploy/tab-env.sh" ]; then
-    echo "[错误] 缺少 ${ROOT}/xiahai-deploy/tab-env.sh，无法注入运行环境。" >&2
+  if [ ! -f "${ROOT}/deploy/tab-env.sh" ]; then
+    echo "[错误] 缺少 ${ROOT}/deploy/tab-env.sh，无法注入运行环境。" >&2
     exit 1
   fi
   init_runtime_env
   echo "正在准备共享环境（PG/密钥/前端产物，首次较慢）..."
-  if ! ( source "${ROOT}/xiahai-deploy/tab-env.sh" ); then
+  if ! ( source "${ROOT}/deploy/tab-env.sh" ); then
     echo "[失败] 共享环境准备未完成，已中止启动（详见上方输出）。" >&2
     exit 1
   fi
@@ -76,7 +76,7 @@ prewarm_env() {
 # 单服务完整命令：cd + source 环境 + 启动；退出后保留交互 Shell 便于手动重启
 service_runner() {
   local inner
-  inner="$(printf 'cd %q && source %q && %s' "${WORKDIR}" "${ROOT}/xiahai-deploy/tab-env.sh" "${CMD}")"
+  inner="$(printf 'cd %q && source %q && %s' "${WORKDIR}" "${ROOT}/deploy/tab-env.sh" "${CMD}")"
   printf '%s; ec=$?; echo; echo "[已退出] %s (退出码: $ec)，当前目录: $PWD"; exec bash -i' "${inner}" "${TITLE}"
 }
 
@@ -161,14 +161,14 @@ launch_foreground() {
     fi
     name="${TITLE%% *}"
     # stdout/stderr 捕获（含 cargo build 输出/panic）：Rust 服务随编译产物落 target/logs（cargo clean 即清），
-    # 其余（desktop-app）落 xiahai-deploy/logs；服务自身的按天滚动日志同样在 target/logs
-    local log_dir="${ROOT}/xiahai-deploy/logs"
+    # 其余（desktop-app）落 deploy/logs；服务自身的按天滚动日志同样在 target/logs
+    local log_dir="${ROOT}/deploy/logs"
     if [ -f "${WORKDIR}/Cargo.toml" ]; then
       log_dir="${WORKDIR}/target/logs"
     fi
     mkdir -p "${log_dir}"
     (
-      cd "${WORKDIR}" && source "${ROOT}/xiahai-deploy/tab-env.sh" && eval "${CMD}"
+      cd "${WORKDIR}" && source "${ROOT}/deploy/tab-env.sh" && eval "${CMD}"
     ) >"${log_dir}/${name}-stdout.log" 2>&1 &
     pids+=("$!")
     echo "  [启动] ${TITLE} -> 日志 ${log_dir}/${name}-stdout.log"
@@ -188,7 +188,7 @@ launch_foreground() {
     exit 0
   }
   trap stop_all INT TERM
-  echo "前台并行模式：Ctrl+C 停止全部服务；日志见各服务 target/logs/（desktop-app 见 xiahai-deploy/logs/ 与 userData/logs）。"
+  echo "前台并行模式：Ctrl+C 停止全部服务；日志见各服务 target/logs/（desktop-app 见 deploy/logs/ 与 userData/logs）。"
   wait
 }
 
@@ -214,10 +214,10 @@ check_env() {
 
   echo ""
   echo "=== 环境注入脚本检查 ==="
-  if [ -f "${ROOT}/xiahai-deploy/tab-env.sh" ]; then
-    echo "  [OK]   xiahai-deploy/tab-env.sh"
+  if [ -f "${ROOT}/deploy/tab-env.sh" ]; then
+    echo "  [OK]   deploy/tab-env.sh"
   else
-    echo "  [MISS] xiahai-deploy/tab-env.sh 不存在"
+    echo "  [MISS] deploy/tab-env.sh 不存在"
     has_error=1
   fi
 

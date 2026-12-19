@@ -1,9 +1,9 @@
 [submodule "xiahai-admin-kit"]
 	path = xiahai-admin-kit
 	url = git@github.com:xiahai-group/xiahai-admin-kit.git
-[submodule "xiahai-admin-ui"]
-	path = xiahai-admin-ui
-	url = git@github.com:xiahai-group/xiahai-admin-ui.git
+[submodule "xiahai-ui-components"]
+	path = xiahai-ui-components
+	url = git@github.com:xiahai-group/xiahai-ui-components.git
 [submodule "xiahai-admin-web"]
 	path = xiahai-admin-web
 	url = git@github.com:xiahai-group/xiahai-admin-web.git
@@ -19,9 +19,6 @@
 [submodule "xiahai-content-repo"]
 	path = xiahai-content-repo
 	url = git@github.com:xiahai-group/xiahai-content-repo.git
-[submodule "xiahai-deploy"]
-	path = xiahai-deploy
-	url = git@github.com:xiahai-group/xiahai-deploy.git
 [submodule "xiahai-desktop-app"]
 	path = xiahai-desktop-app
 	url = git@github.com:xiahai-group/xiahai-desktop-app.git

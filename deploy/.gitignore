@@ -1,0 +1,4 @@
+# 运行日志与本地环境（含口令）不入 Git；.env.example 保留
+logs/
+.env
+.DS_Store

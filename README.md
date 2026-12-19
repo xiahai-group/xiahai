@@ -1,10 +1,10 @@
 # 匣海（XIAHAI）Workspace
 
-私有化桌面智能体工作区：**对话即交付**，模型与数据完全留在客户内网。本目录是**父仓 + git submodule 多仓工作区**（父仓 `git@github.com:xiahai-group/xiahai.git`），同时是 **npm workspaces monorepo**：共享模块 `@xiahai/admin-ui`、`@xiahai/protocol` 按包名依赖，**依赖统一在根目录 `npm install`**（单一根 lockfile）。每个模块目录以 `xiahai-` 前缀命名、各自独立成仓（`git@github.com:xiahai-group/xiahai-<模块>.git`），**每个代码仓自带独立 README**（模块组成 / 技术栈 / 启动 / 管理）：
+私有化桌面智能体工作区：**对话即交付**，模型与数据完全留在客户内网。本目录是**父仓 + git submodule 多仓工作区**（父仓 `git@github.com:xiahai-group/xiahai.git`）。共享前端模块 `@xiahai/ui-components`、`@xiahai/protocol` 收口在组件仓 `xiahai-ui-components/`，各应用仓以 **file: 兄弟路径依赖**（Maven 本地模块式），**各仓独立 install、lockfile 在仓内**。每个模块目录以 `xiahai-` 前缀命名、各自独立成仓（`git@github.com:xiahai-group/xiahai-<模块>.git`），**每个代码仓自带独立 README**（模块组成 / 技术栈 / 启动 / 管理）：
 
 ```bash
 git clone --recursive git@github.com:xiahai-group/xiahai.git   # 一次拉齐父仓与全部子模块
-npm install                                                     # 根目录统一安装（workspaces）
+npm --prefix xiahai-admin-web install                          # 各前端仓独立 install（deploy/tab-env 缺失时自动补）
 ```
 
 | 仓库 | 角色 | 信任区 | 文档 |
@@ -18,19 +18,19 @@ npm install                                                     # 根目录统�
 | `xiahai-vendor-ops/` | 厂商综合后台（仅内网）：内容策展 / License 签发管理 / 门户运营 / 审计，RBAC 多角色 | T1' | [README](xiahai-vendor-ops/README.md) |
 | `xiahai-vendor-portal/` | 厂商官网前台（公网）：介绍 / 文档 / 下载 / 一级内容目录 / 工单 / 商务（无管理端） | T1' | [README](xiahai-vendor-portal/README.md) |
 | `xiahai-admin-kit/` | 两后台共享 Rust IAM crate（path 依赖接 agent-server / vendor-ops） | T1'/T2 | 见仓内源码 |
-| `xiahai-admin-ui/` | 两后台共享前端组件包 `@xiahai/admin-ui`（workspace 唯一源；含 gen:favicons 三端图标生成工具） | T1'/T2 | 见仓内 index.ts |
+| `xiahai-ui-components/` | 共享前端组件仓 `@xiahai/ui-components`（唯一源，非应用端；含 `packages/protocol` codegen 产物与 gen:favicons 三端图标工具） | T1'/T2 | 见仓内 index.ts |
 | `xiahai-api-envelope/` | 共享 API 信封 Rust crate（各后台 path 依赖） | 跨 T1'/T2 | 见仓内源码 |
-| `xiahai-deploy/` | 部署编排：tab-env 环境注入 / start-services / nginx / .env.example | — | 见仓内脚本 |
+| `deploy/` | **父仓目录（非子仓）**：一键启动 start-all.* / tab-env 环境注入 / start-services / docker-compose / nginx / .env.example | — | 见目录内脚本 |
 | `xiahai-docs-design/` | PRD / 架构设计 / 竞品分析 / 品牌 | — | [PRD](xiahai-docs-design/desktop-agent-prd.md) · [架构设计](xiahai-docs-design/architecture-design/architecture-design.html) |
 
-仓间关系：`xiahai-agent-core` 为唯一安全内核源 —— agent-server 以 Rust 路径依赖复用其 crate；desktop-app 加载其 napi 产物；协议 TS 包由其 codegen 生成到父仓 `packages/protocol`（`@xiahai/protocol`，P4 禁止手抄）。**各子模块需同级 checkout**（路径依赖 `../xiahai-agent-core`；父仓 `git clone --recursive` 或 `git submodule update --init` 即满足）。厂商侧：`xiahai-offline-signer` 复用 license-core 类型签发（T2 验签字节级一致）；`xiahai-content-repo` 流水线调用 offline-signer 签名，产物即 agent-server 内容导入请求体；`xiahai-vendor-ops` 策展发布签名包供客户管理员下载后离线导入。**产品运行时与厂商零网络连接**（NFR01/NFR04）。
+仓间关系：`xiahai-agent-core` 为唯一安全内核源 —— agent-server 以 Rust 路径依赖复用其 crate；desktop-app 加载其 napi 产物；协议 TS 包由其 codegen 生成到组件仓 `xiahai-ui-components/packages/protocol`（`@xiahai/protocol`，P4 禁止手抄）。**各子模块需同级 checkout**（路径依赖 `../xiahai-agent-core`；父仓 `git clone --recursive` 或 `git submodule update --init` 即满足）。厂商侧：`xiahai-offline-signer` 复用 license-core 类型签发（T2 验签字节级一致）；`xiahai-content-repo` 流水线调用 offline-signer 签名，产物即 agent-server 内容导入请求体；`xiahai-vendor-ops` 策展发布签名包供客户管理员下载后离线导入。**产品运行时与厂商零网络连接**（NFR01/NFR04）。
 
-## 共享中间件（Docker 统一管理 · workspace 根目录）
+## 共享中间件（Docker 统一管理 · deploy 目录）
 
-中间件/数据库一律 Docker，禁止宿主机直装二进制服务。本工作区唯一中间件为 PostgreSQL，**compose 收口在父仓根 `docker-compose.yml`**（纯本地开发基础设施，随父仓管理），只负责起 PG 实例；**业务库初始化跟项目走**：`xiahai_dev` 由 compose `POSTGRES_DB` 首启自动建，`xiahai_test_*` 由 agent-server 测试框架按需自建，vendor 两库由各仓 `scripts/ensure-db.mjs` 幂等创建。固定项目名 `xiahai` / 物理卷名 `xiahai_pgdata`，从任意目录启动都复用同一容器与数据：
+中间件/数据库一律 Docker，禁止宿主机直装二进制服务。本工作区唯一中间件为 PostgreSQL，**compose 收口在 `deploy/docker-compose.yml`**（纯本地开发基础设施，随父仓管理），只负责起 PG 实例；**业务库初始化跟项目走**：`xiahai_dev` 由 compose `POSTGRES_DB` 首启自动建，`xiahai_test_*` 由 agent-server 测试框架按需自建，vendor 两库由各仓 `scripts/ensure-db.mjs` 幂等创建。固定项目名 `xiahai` / 物理卷名 `xiahai_pgdata`，从任意目录启动都复用同一容器与数据：
 
 ```bash
-docker compose up -d          # 在 workspace 根执行；任意目录可加 -f <根>/docker-compose.yml
+docker compose -f deploy/docker-compose.yml up -d   # 在父仓根执行；任意目录用 -f <根>/deploy/docker-compose.yml
 docker compose ps             # 等 healthy
 docker compose logs -f postgres
 docker compose down           # 停止（数据在持久卷 xiahai_pgdata 保留）
@@ -53,8 +53,10 @@ docker exec -it xiahai-postgres psql -U xiahai -d xiahai_dev
 
 ## 启动顺序（详见各仓 README）
 
-0. 父仓根目录 `npm install`（npm workspaces 统一依赖；各子目录不再单独 install）
-1. `docker compose up -d`（中间件，workspace 根目录）
+一键启动入口在 `deploy/`：macOS 双击 `start-all.command`、Linux `start-all.sh`、Windows `start-all.bat`（环境自检 `--check`）。手动顺序：
+
+0. 各前端仓独立 `npm install`（lockfile 在仓内；deploy/tab-env 缺失时自动补）
+1. `docker compose -f deploy/docker-compose.yml up -d`（中间件）
 2. `xiahai-agent-core`：`npm run build:napi`（desktop 需要时）
 3. `xiahai-agent-server`：生密钥 → 带密钥编译 → serve（:10081；首个管理员=登录页邮箱注册）
 4. `xiahai-admin-web`：`npm run build`（dist 由后台托管）或 `npm run dev`（:10173）

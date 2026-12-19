@@ -8,22 +8,22 @@
 #   3. 环境自检（不启动服务）：./start-all.command --check
 #   4. 按需增删/注释下方 SERVICES 数组中的行即可控制启动范围
 # 说明：项目根目录按本脚本所在位置动态推导，整仓可移动到任意路径/机器。
-#       共享 PG 由各 Tab source xiahai-deploy/tab-env.sh 时 docker compose 幂等拉起；
-#       密钥/存储密钥/同步令牌/前端产物亦由 tab-env.sh 注入。配置见 xiahai-deploy/.env。
+#       共享 PG 由各 Tab source deploy/tab-env.sh 时 docker compose 幂等拉起；
+#       密钥/存储密钥/同步令牌/前端产物亦由 tab-env.sh 注入。配置见 deploy/.env。
 #       Linux 用 start-all.sh，Windows 用 start-all.bat（内部调 start-all.ps1）。
 # ==============================================================================
 
 SCRIPT_PATH="${0:A}"
-ROOT="${SCRIPT_PATH:h}"
+ROOT="${SCRIPT_PATH:h:h}"
 
 # 格式："Tab标题|工作目录|启动命令|监听端口(可选，留空跳过端口占用检查)"
 # 注意：启动命令中不可出现 "|"（与字段分隔符冲突，会被截断）；忽略失败用 "; true" 而非 "|| true"。
-# 绑定：除 signer-console 仅回环外，其余服务监听 0.0.0.0 供内网 IP 反代（nginx 见 xiahai-deploy/nginx/xiahai.conf）。
+# 绑定：除 signer-console 仅回环外，其余服务监听 0.0.0.0 供内网 IP 反代（nginx 见 deploy/nginx/xiahai.conf）。
 SERVICES=(
-  "agent-server :10080|${ROOT}/xiahai-agent-server|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_AGENT} XIAHAI_LISTEN=0.0.0.0:10080 ./target/debug/agent-server serve|10080"
-  "vendor-ops :10090|${ROOT}/xiahai-vendor-ops|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_OPS} PORT=10090 XIAHAI_LISTEN=0.0.0.0:10090 XIAHAI_WEB_DIST=web/dist ./target/debug/vendor-ops serve|10090"
-  "vendor-portal :10091|${ROOT}/xiahai-vendor-portal|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_PORTAL} PORT=10091 XIAHAI_LISTEN=0.0.0.0:10091 XIAHAI_PORTAL_DIST=web/dist ./target/debug/vendor-portal serve|10091"
-  "signer-console :10092|${ROOT}/xiahai-offline-signer|source ${ROOT}/xiahai-deploy/tab-env.sh && cargo build && XIAHAI_CONSOLE_ORIGINS=http://127.0.0.1:10090,http://localhost:10090,http://ops.xiahai.work,http://admin.xiahai.work ./target/debug/offline-signer console --keystore xiahai.keystore.json --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090|10092"
+  "agent-server :10080|${ROOT}/xiahai-agent-server|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_AGENT} XIAHAI_LISTEN=0.0.0.0:10080 ./target/debug/agent-server serve|10080"
+  "vendor-ops :10090|${ROOT}/xiahai-vendor-ops|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_OPS} PORT=10090 XIAHAI_LISTEN=0.0.0.0:10090 XIAHAI_WEB_DIST=web/dist ./target/debug/vendor-ops serve|10090"
+  "vendor-portal :10091|${ROOT}/xiahai-vendor-portal|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_PORTAL} PORT=10091 XIAHAI_LISTEN=0.0.0.0:10091 XIAHAI_PORTAL_DIST=web/dist ./target/debug/vendor-portal serve|10091"
+  "signer-console :10092|${ROOT}/xiahai-offline-signer|source ${ROOT}/deploy/tab-env.sh && cargo build && XIAHAI_CONSOLE_ORIGINS=http://127.0.0.1:10090,http://localhost:10090,http://ops.xiahai.work,http://admin.xiahai.work ./target/debug/offline-signer console --keystore xiahai.keystore.json --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090|10092"
   "desktop-app|${ROOT}/xiahai-desktop-app|npm run build && npm start|"
 )
 
@@ -165,8 +165,8 @@ launch_all() {
   local my_tty
   my_tty="$(tty 2>/dev/null || true)"
 
-  if [[ ! -f "${ROOT}/xiahai-deploy/tab-env.sh" ]]; then
-    echo "\033[31m[错误] 缺少 ${ROOT}/xiahai-deploy/tab-env.sh，无法注入运行环境。\033[0m"
+  if [[ ! -f "${ROOT}/deploy/tab-env.sh" ]]; then
+    echo "\033[31m[错误] 缺少 ${ROOT}/deploy/tab-env.sh，无法注入运行环境。\033[0m"
     exit 1
   fi
 
@@ -174,7 +174,7 @@ launch_all() {
   # 同时补建同一份前端 dist / 密钥文件产生竞态；之后各 Tab 的 source 均为幂等快路径。
   init_runtime_env
   echo "正在准备共享环境（PG/密钥/前端产物，首次较慢）..."
-  if ! ( source "${ROOT}/xiahai-deploy/tab-env.sh" ); then
+  if ! ( source "${ROOT}/deploy/tab-env.sh" ); then
     echo "\033[31m[失败] 共享环境准备未完成，已中止启动（详见上方输出）。\033[0m"
     exit 1
   fi
@@ -401,10 +401,10 @@ check_env() {
 
   echo ""
   echo "=== 环境注入脚本检查 ==="
-  if [[ -f "${ROOT}/xiahai-deploy/tab-env.sh" ]]; then
-    echo "  [OK]   xiahai-deploy/tab-env.sh"
+  if [[ -f "${ROOT}/deploy/tab-env.sh" ]]; then
+    echo "  [OK]   deploy/tab-env.sh"
   else
-    echo "  [MISS] xiahai-deploy/tab-env.sh 不存在"
+    echo "  [MISS] deploy/tab-env.sh 不存在"
     has_error=1
   fi
 

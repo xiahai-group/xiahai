@@ -5,7 +5,7 @@
 #   2. 环境自检（不启动服务）：.\start-all.ps1 -Check
 #   3. 按需增删/注释下方 $Services 数组中的条目即可控制启动范围
 # 说明：项目根目录按本脚本所在位置动态推导，整仓可移动到任意路径/机器。
-#       各 Tab 点源 xiahai-deploy\tab-env.ps1 注入环境（PG/建库/密钥/前端产物），配置见 xiahai-deploy\.env。
+#       各 Tab 点源 deploy\tab-env.ps1 注入环境（PG/建库/密钥/前端产物），配置见 deploy\.env。
 #       未安装 Windows Terminal 时退化为每服务一个独立 PowerShell 窗口。
 #       macOS 用 start-all.command，Linux 用 start-all.sh。
 # ==============================================================================
@@ -16,8 +16,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Root = $PSScriptRoot
-$ScriptPath = Join-Path $Root 'start-all.ps1'
+$Root = Split-Path -Parent $PSScriptRoot
+$ScriptPath = Join-Path $PSScriptRoot 'start-all.ps1'
 
 # Command 在各 Tab 内点源 tab-env.ps1 之后执行（环境变量已注入）
 $Services = @(
@@ -87,7 +87,7 @@ if ($Prepare -gt 0) {
   if ($Prepare -gt $Services.Count) { Write-Host "[错误] 无效的服务索引: $Prepare" -ForegroundColor Red; exit 1 }
   $svc = $Services[$Prepare - 1]
   $Host.UI.RawUI.WindowTitle = $svc.Title
-  . (Join-Path $Root 'xiahai-deploy\tab-env.ps1')
+  . (Join-Path $Root 'deploy\tab-env.ps1')
   Set-Location $svc.Workdir
   Write-Host '============================================================'
   Write-Host " 服务: $($svc.Title)"
@@ -120,8 +120,8 @@ if ($Check) {
 
   Write-Host ''
   Write-Host '=== 环境注入脚本检查 ==='
-  if (Test-Path (Join-Path $Root 'xiahai-deploy\tab-env.ps1')) { Write-Host '  [OK]   xiahai-deploy\tab-env.ps1' }
-  else { Write-Host '  [MISS] xiahai-deploy\tab-env.ps1 不存在'; $hasError = $true }
+  if (Test-Path (Join-Path $Root 'deploy\tab-env.ps1')) { Write-Host '  [OK]   deploy\tab-env.ps1' }
+  else { Write-Host '  [MISS] deploy\tab-env.ps1 不存在'; $hasError = $true }
 
   Write-Host ''
   Write-Host "=== 服务目录检查 ($($Services.Count) 个) ==="
@@ -142,15 +142,15 @@ if ($Check) {
 # ------------------------------------------------------------------------------
 # 默认：预热共享环境后，把各服务分发到 Windows Terminal 同一窗口的多个 Tab
 # ------------------------------------------------------------------------------
-if (-not (Test-Path (Join-Path $Root 'xiahai-deploy\tab-env.ps1'))) {
-  Write-Host "[错误] 缺少 $Root\xiahai-deploy\tab-env.ps1，无法注入运行环境。" -ForegroundColor Red
+if (-not (Test-Path (Join-Path $Root 'deploy\tab-env.ps1'))) {
+  Write-Host "[错误] 缺少 $Root\deploy\tab-env.ps1，无法注入运行环境。" -ForegroundColor Red
   exit 1
 }
 
 # 先串行预热一次共享环境（PG/建库/密钥/前端产物），避免各 Tab 并发点源时
 # 同时补建同一份前端 dist / 密钥文件产生竞态；之后各 Tab 的点源均为幂等快路径。
 Write-Host '正在准备共享环境（PG/密钥/前端产物，首次较慢）...'
-. (Join-Path $Root 'xiahai-deploy\tab-env.ps1')
+. (Join-Path $Root 'deploy\tab-env.ps1')
 
 $psExe = if (Get-Command pwsh -ErrorAction SilentlyContinue) { 'pwsh' } else { 'powershell' }
 $useWt = [bool](Get-Command wt -ErrorAction SilentlyContinue)
