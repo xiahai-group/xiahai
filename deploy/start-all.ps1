@@ -22,12 +22,12 @@ $ScriptPath = Join-Path $PSScriptRoot 'start-all.ps1'
 # Command 在各 Tab 内点源 tab-env.ps1 之后执行（环境变量已注入）
 $Services = @(
   @{
-    Title = 'agent-server :10080'; Workdir = Join-Path $Root 'xiahai-agent-server'; Port = 10080
+    Title = 'agent-server :10081'; Workdir = Join-Path $Root 'xiahai-agent-server'; Port = 10081
     Command = {
       cargo build
       if ($LASTEXITCODE -ne 0) { exit 1 }
       $env:DATABASE_URL = $env:DATABASE_URL_AGENT
-      $env:XIAHAI_LISTEN = '0.0.0.0:10080'
+      $env:XIAHAI_LISTEN = '0.0.0.0:10081'
       & .\target\debug\agent-server.exe serve
     }
   },
@@ -69,7 +69,7 @@ $Services = @(
     Command = {
       npm run build
       if ($LASTEXITCODE -ne 0) { exit 1 }
-      $env:XIAHAI_SERVER_URL = 'http://127.0.0.1:10080'
+      $env:XIAHAI_SERVER_URL = 'http://127.0.0.1:10081'
       npm start
     }
   }

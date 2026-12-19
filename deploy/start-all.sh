@@ -18,11 +18,11 @@ TMUX_SESSION="xiahai"
 # 注意：启动命令中不可出现 "|"（与字段分隔符冲突，会被截断）。
 # 绑定：除 signer-console 仅回环外，其余服务监听 0.0.0.0 供内网 IP 反代（nginx 见 deploy/nginx/xiahai.conf）。
 SERVICES=(
-  "agent-server :10080|${ROOT}/xiahai-agent-server|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_AGENT} XIAHAI_LISTEN=0.0.0.0:10080 ./target/debug/agent-server serve|10080"
+  "agent-server :10081|${ROOT}/xiahai-agent-server|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_AGENT} XIAHAI_LISTEN=0.0.0.0:10081 ./target/debug/agent-server serve|10081"
   "vendor-ops :10090|${ROOT}/xiahai-vendor-ops|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_OPS} PORT=10090 XIAHAI_LISTEN=0.0.0.0:10090 XIAHAI_WEB_DIST=web/dist ./target/debug/vendor-ops serve|10090"
   "vendor-portal :10091|${ROOT}/xiahai-vendor-portal|source ${ROOT}/deploy/tab-env.sh && cargo build && DATABASE_URL=\${DATABASE_URL_PORTAL} PORT=10091 XIAHAI_LISTEN=0.0.0.0:10091 XIAHAI_PORTAL_DIST=web/dist ./target/debug/vendor-portal serve|10091"
   "signer-console :10092|${ROOT}/xiahai-offline-signer|source ${ROOT}/deploy/tab-env.sh && cargo build && XIAHAI_CONSOLE_ORIGINS=http://127.0.0.1:10090,http://localhost:10090,http://ops.xiahai.work,http://admin.xiahai.work ./target/debug/offline-signer console --keystore xiahai.keystore.json --listen 127.0.0.1:10092 --dist console/dist --ops-url http://127.0.0.1:10090|10092"
-  "desktop-app|${ROOT}/xiahai-desktop-app|npm run build && XIAHAI_SERVER_URL=http://127.0.0.1:10080 npm start|"
+  "desktop-app|${ROOT}/xiahai-desktop-app|npm run build && XIAHAI_SERVER_URL=http://127.0.0.1:10081 npm start|"
 )
 
 # ------------------------------------------------------------------------------

@@ -13,7 +13,7 @@ set -a; . "$ENV_FILE"; set +a
 
 LOG_DIR="$ROOT/deploy/logs"; mkdir -p "$LOG_DIR"
 BIND_ADDR="${BIND_ADDR:-0.0.0.0}"
-AGENT_PORT="${AGENT_PORT:-10080}"; OPS_PORT="${OPS_PORT:-10090}"; PORTAL_PORT="${PORTAL_PORT:-10091}"
+AGENT_PORT="${AGENT_PORT:-10081}"; OPS_PORT="${OPS_PORT:-10090}"; PORTAL_PORT="${PORTAL_PORT:-10091}"
 
 start() {
   # 1) 共享 PG + 幂等建库
