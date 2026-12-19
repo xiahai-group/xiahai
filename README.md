@@ -18,10 +18,9 @@ npm install                                                     # 根目录统�
 | `xiahai-vendor-ops/` | 厂商综合后台（仅内网）：内容策展 / License 签发管理 / 门户运营 / 审计，RBAC 多角色 | T1' | [README](xiahai-vendor-ops/README.md) |
 | `xiahai-vendor-portal/` | 厂商官网前台（公网）：介绍 / 文档 / 下载 / 一级内容目录 / 工单 / 商务（无管理端） | T1' | [README](xiahai-vendor-portal/README.md) |
 | `xiahai-admin-kit/` | 两后台共享 Rust IAM crate（path 依赖接 agent-server / vendor-ops） | T1'/T2 | 见仓内源码 |
-| `xiahai-admin-ui/` | 两后台共享前端组件包 `@xiahai/admin-ui`（workspace 唯一源） | T1'/T2 | 见仓内 index.ts |
+| `xiahai-admin-ui/` | 两后台共享前端组件包 `@xiahai/admin-ui`（workspace 唯一源；含 gen:favicons 三端图标生成工具） | T1'/T2 | 见仓内 index.ts |
 | `xiahai-api-envelope/` | 共享 API 信封 Rust crate（各后台 path 依赖） | 跨 T1'/T2 | 见仓内源码 |
 | `xiahai-deploy/` | 部署编排：tab-env 环境注入 / start-services / nginx / .env.example | — | 见仓内脚本 |
-| `xiahai-scripts/` | 根级维护工具（gen-favicons 三端图标生成） | — | 见仓内脚本 |
 | `xiahai-docs-design/` | PRD / 架构设计 / 竞品分析 / 品牌 | — | [PRD](xiahai-docs-design/desktop-agent-prd.md) · [架构设计](xiahai-docs-design/architecture-design/architecture-design.html) |
 
 仓间关系：`xiahai-agent-core` 为唯一安全内核源 —— agent-server 以 Rust 路径依赖复用其 crate；desktop-app 加载其 napi 产物；协议 TS 包由其 codegen 生成到父仓 `packages/protocol`（`@xiahai/protocol`，P4 禁止手抄）。**各子模块需同级 checkout**（路径依赖 `../xiahai-agent-core`；父仓 `git clone --recursive` 或 `git submodule update --init` 即满足）。厂商侧：`xiahai-offline-signer` 复用 license-core 类型签发（T2 验签字节级一致）；`xiahai-content-repo` 流水线调用 offline-signer 签名，产物即 agent-server 内容导入请求体；`xiahai-vendor-ops` 策展发布签名包供客户管理员下载后离线导入。**产品运行时与厂商零网络连接**（NFR01/NFR04）。

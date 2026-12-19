@@ -31,9 +31,6 @@
 [submodule "xiahai-offline-signer"]
 	path = xiahai-offline-signer
 	url = git@github.com:xiahai-group/xiahai-offline-signer.git
-[submodule "xiahai-scripts"]
-	path = xiahai-scripts
-	url = git@github.com:xiahai-group/xiahai-scripts.git
 [submodule "xiahai-vendor-ops"]
 	path = xiahai-vendor-ops
 	url = git@github.com:xiahai-group/xiahai-vendor-ops.git
