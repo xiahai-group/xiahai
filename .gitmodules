@@ -34,3 +34,18 @@
 [submodule "xiahai-vendor-portal"]
 	path = xiahai-vendor-portal
 	url = git@github.com:xiahai-group/xiahai-vendor-portal.git
+[submodule "xiahai-core"]
+	path = xiahai-core
+	url = git@github.com:xiahai-group/xiahai-core.git
+[submodule "xiahai-host-api"]
+	path = xiahai-host-api
+	url = git@github.com:xiahai-group/xiahai-host-api.git
+[submodule "xiahai-kb"]
+	path = xiahai-kb
+	url = git@github.com:xiahai-group/xiahai-kb.git
+[submodule "xiahai-mcp-forge"]
+	path = xiahai-mcp-forge
+	url = git@github.com:xiahai-group/xiahai-mcp-forge.git
+[submodule "xiahai-model-gw"]
+	path = xiahai-model-gw
+	url = git@github.com:xiahai-group/xiahai-model-gw.git
