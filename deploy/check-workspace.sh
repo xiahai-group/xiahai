@@ -27,11 +27,20 @@ do
   cargo check --manifest-path "$ROOT/$repo/Cargo.toml" --tests
 done
 
-echo "=== 3. ZeroDB dependency guard (forge-dataplane must not depend on DB crates) ==="
-TREE_OUT="$(cargo tree --manifest-path "$ROOT/xiahai-mcp-forge/Cargo.toml" -p forge-dataplane)"
-if echo "$TREE_OUT" | grep -qiE '\b(sqlx|tokio-postgres|postgres|rusqlite|sqlite|redis|diesel|sea-orm)\b'; then
-  echo "ERROR: forge-dataplane depends on forbidden DB crate!" >&2
-  echo "$TREE_OUT" >&2
-  exit 1
-fi
-echo "ZeroDB check passed: forge-dataplane has zero database dependencies."
+echo "=== 3. ZeroDB dependency guard (dataplane crates must not depend on DB/Redis/Kafka crates) ==="
+check_zerodb() {
+  local manifest="$1"
+  local pkg="$2"
+  local tree_out
+  tree_out="$(cargo tree --manifest-path "$manifest" -p "$pkg")"
+  if echo "$tree_out" | grep -qiE '\b(sqlx|tokio-postgres|postgres|rusqlite|sqlite|redis|rdkafka|diesel|sea-orm)\b'; then
+    echo "ERROR: $pkg depends on forbidden DB/cache/MQ crate!" >&2
+    echo "$tree_out" >&2
+    exit 1
+  fi
+  echo "ZeroDB check passed: $pkg has zero DB/cache/MQ dependencies."
+}
+
+check_zerodb "$ROOT/xiahai-host-api/Cargo.toml" "dataplane-kit"
+check_zerodb "$ROOT/xiahai-mcp-forge/Cargo.toml" "forge-dataplane"
+check_zerodb "$ROOT/xiahai-model-gw/Cargo.toml" "model-dataplane"
